@@ -1,0 +1,1189 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Case Study 01 — 电商平台体验分滑坡与 1-2 星差评专项治理</title>
+  <style>
+    :root {
+      --bg: #FAFAF8;
+      --surface: #FFFFFF;
+      --ink: #111111;
+      --ink-2: #444444;
+      --muted: #767676;
+      --line: #E4E3DE;
+      --line-strong: #111111;
+      --accent: #B42318;
+      --accent-soft: #FEF3F2;
+      --mono: "JetBrains Mono", "Cascadia Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      --serif: "Noto Serif SC", "Source Han Serif SC", "Songti SC", "STSong", Georgia, serif;
+      --sans: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html { scroll-behavior: smooth; }
+    body {
+      background: var(--bg);
+      color: var(--ink);
+      font-family: var(--sans);
+      font-size: 15px;
+      line-height: 1.7;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .mono { font-family: var(--mono); font-variant-numeric: tabular-nums; }
+    .accent { color: var(--accent); }
+
+    /* Minimal Top Navigation */
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 30;
+      background: rgba(250, 250, 248, 0.92);
+      backdrop-filter: blur(10px);
+      border-bottom: 1px solid var(--line);
+    }
+    .topbar-inner {
+      max-width: 1080px;
+      margin: 0 auto;
+      padding: 14px 28px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 20px;
+    }
+    .brand {
+      font-family: var(--mono);
+      font-size: 12px;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--ink);
+      font-weight: 600;
+    }
+    .brand span { color: var(--muted); font-weight: 400; margin-left: 8px; }
+    .nav {
+      display: flex;
+      align-items: center;
+      gap: 24px;
+    }
+    .nav a {
+      font-size: 13px;
+      color: var(--ink-2);
+      text-decoration: none;
+      transition: color 0.15s;
+    }
+    .nav a:hover { color: var(--ink); }
+    .nav-num {
+      font-family: var(--mono);
+      font-size: 11px;
+      color: var(--muted);
+      margin-right: 4px;
+    }
+    .print-btn {
+      font-family: var(--mono);
+      font-size: 12px;
+      background: transparent;
+      color: var(--ink);
+      border: 1px solid var(--line-strong);
+      padding: 5px 12px;
+      border-radius: 2px;
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+    .print-btn:hover { background: var(--ink); color: #fff; }
+
+    /* Page Container */
+    .wrap {
+      max-width: 1080px;
+      margin: 0 auto;
+      padding: 56px 28px 96px;
+    }
+
+    /* Editorial Hero — Zero Box, Pure Typography */
+    .hero {
+      padding-bottom: 44px;
+      border-bottom: 1.5px solid var(--line-strong);
+      animation: fadeUp 0.55s ease both;
+    }
+    .meta-strip {
+      font-family: var(--mono);
+      font-size: 11.5px;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: var(--muted);
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px 22px;
+      margin-bottom: 20px;
+    }
+    .meta-strip .dot { color: var(--accent); font-weight: 700; }
+    .hero h1 {
+      font-family: var(--serif);
+      font-size: clamp(28px, 4vw, 42px);
+      font-weight: 700;
+      line-height: 1.24;
+      letter-spacing: -0.015em;
+      color: var(--ink);
+      max-width: 820px;
+      margin-bottom: 18px;
+    }
+    .hero-lead {
+      font-size: 16px;
+      color: var(--ink-2);
+      max-width: 780px;
+      margin-bottom: 40px;
+    }
+    .hero-lead strong { color: var(--ink); font-weight: 600; }
+
+    /* Hairline KPI Strip — Frameless Swiss Grid */
+    .kpi-strip {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      border-top: 1px solid var(--line);
+      padding-top: 24px;
+      gap: 24px;
+    }
+    .kpi-cell {
+      padding-right: 18px;
+      border-right: 1px solid var(--line);
+    }
+    .kpi-cell:last-child { border-right: none; padding-right: 0; }
+    .kpi-k {
+      font-size: 12px;
+      color: var(--muted);
+      margin-bottom: 8px;
+      letter-spacing: 0.02em;
+    }
+    .kpi-v {
+      font-family: var(--mono);
+      font-size: 30px;
+      font-weight: 700;
+      line-height: 1.1;
+      letter-spacing: -0.02em;
+      color: var(--ink);
+      margin-bottom: 8px;
+    }
+    .kpi-v.is-alert { color: var(--accent); }
+    .kpi-d {
+      font-size: 12px;
+      color: var(--muted);
+      line-height: 1.5;
+    }
+
+    /* Section Base */
+    .section {
+      padding: 64px 0 0;
+      animation: fadeUp 0.55s ease both;
+    }
+    .sec-bar {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 16px;
+      padding-bottom: 14px;
+      border-bottom: 1px solid var(--line);
+      margin-bottom: 28px;
+      flex-wrap: wrap;
+    }
+    .sec-label {
+      display: flex;
+      align-items: baseline;
+      gap: 14px;
+    }
+    .sec-idx {
+      font-family: var(--mono);
+      font-size: 12px;
+      color: var(--accent);
+      font-weight: 600;
+      letter-spacing: 0.08em;
+    }
+    .sec-h2 {
+      font-family: var(--serif);
+      font-size: 22px;
+      font-weight: 700;
+      color: var(--ink);
+      letter-spacing: -0.01em;
+    }
+    .sec-note {
+      font-family: var(--mono);
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    /* Section 01: Tableau Visual Stage */
+    .dash-controls {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      margin-bottom: 18px;
+      flex-wrap: wrap;
+    }
+    .tab-line {
+      display: flex;
+      gap: 24px;
+      border-bottom: 1px solid var(--line);
+    }
+    .tab-item {
+      background: none;
+      border: none;
+      padding: 8px 0 10px;
+      font-size: 13.5px;
+      font-weight: 500;
+      color: var(--muted);
+      cursor: pointer;
+      position: relative;
+      transition: color 0.15s;
+    }
+    .tab-item:hover { color: var(--ink); }
+    .tab-item.active { color: var(--ink); font-weight: 600; }
+    .tab-item.active::after {
+      content: "";
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: -1px;
+      height: 2px;
+      background: var(--accent);
+    }
+    .ext-link {
+      font-family: var(--mono);
+      font-size: 12.5px;
+      color: var(--ink);
+      text-decoration: none;
+      border-bottom: 1px solid var(--ink);
+      padding-bottom: 2px;
+      transition: color 0.15s, border-color 0.15s;
+    }
+    .ext-link:hover { color: var(--accent); border-color: var(--accent); }
+
+    .stage-frame {
+      background: var(--surface);
+      border: 1px solid var(--line);
+      padding: 10px;
+      cursor: zoom-in;
+      transition: border-color 0.2s;
+    }
+    .stage-frame:hover { border-color: #B8B7B0; }
+    .stage-frame img { display: block; width: 100%; height: auto; }
+    .stage-foot {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: 16px;
+      margin-top: 10px;
+      font-size: 12.5px;
+      color: var(--muted);
+      flex-wrap: wrap;
+    }
+    .dual-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 16px;
+    }
+
+    /* Section 02: Asymmetric Swiss Findings Rows */
+    .finding-row {
+      display: grid;
+      grid-template-columns: 230px 1fr;
+      gap: 36px;
+      padding: 32px 0;
+      border-bottom: 1px solid var(--line);
+    }
+    .finding-row:first-of-type { padding-top: 8px; }
+    .finding-row:last-of-type { border-bottom: none; padding-bottom: 0; }
+
+    .f-aside { display: flex; flex-direction: column; gap: 6px; }
+    .f-tag {
+      font-family: var(--mono);
+      font-size: 11px;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--muted);
+    }
+    .f-big {
+      font-family: var(--mono);
+      font-size: 34px;
+      font-weight: 700;
+      line-height: 1.1;
+      letter-spacing: -0.02em;
+      color: var(--ink);
+    }
+    .f-big.is-alert { color: var(--accent); }
+    .f-big-sub { font-size: 12px; color: var(--muted); line-height: 1.45; }
+
+    .f-main h3 {
+      font-size: 17px;
+      font-weight: 700;
+      color: var(--ink);
+      line-height: 1.4;
+      margin-bottom: 10px;
+    }
+    .f-main p {
+      font-size: 14.5px;
+      color: var(--ink-2);
+      margin-bottom: 14px;
+    }
+    .f-main p strong { color: var(--ink); font-weight: 600; }
+
+    /* Minimal 7-Row AI Data Bars */
+    .ai-bars {
+      margin: 18px 0 14px;
+      border-top: 1px solid var(--line);
+    }
+    .ai-row {
+      display: grid;
+      grid-template-columns: 195px 1fr 165px;
+      align-items: center;
+      gap: 16px;
+      padding: 10px 6px;
+      border-bottom: 1px solid var(--line);
+      cursor: pointer;
+      transition: background 0.15s;
+    }
+    .ai-row:hover { background: #F2F1EC; }
+    .ai-name { font-size: 13.5px; font-weight: 600; color: var(--ink); }
+    .ai-owner {
+      display: block;
+      font-size: 11px;
+      color: var(--muted);
+      font-weight: 400;
+    }
+    .ai-track {
+      height: 4px;
+      background: #E8E7E2;
+      position: relative;
+      overflow: hidden;
+    }
+    .ai-fill {
+      height: 100%;
+      background: var(--ink);
+    }
+    .ai-fill.is-logistics { background: var(--accent); }
+    .ai-fill.is-other { background: #A3A3A3; }
+    .ai-val {
+      font-family: var(--mono);
+      font-size: 12px;
+      text-align: right;
+      color: var(--ink-2);
+    }
+    .ai-val strong { color: var(--ink); }
+
+    .drawer-trigger-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+      margin-top: 14px;
+      font-size: 12.5px;
+      color: var(--muted);
+    }
+    .text-btn {
+      font-family: var(--mono);
+      font-size: 12.5px;
+      background: none;
+      border: none;
+      color: var(--ink);
+      border-bottom: 1px solid var(--ink);
+      padding: 0 0 2px;
+      cursor: pointer;
+      font-weight: 600;
+      transition: color 0.15s, border-color 0.15s;
+    }
+    .text-btn:hover { color: var(--accent); border-color: var(--accent); }
+
+    /* Clean Disclosure / Accordion */
+    details.swiss-details {
+      margin-top: 12px;
+      border-top: 1px solid var(--line);
+    }
+    details.swiss-details > summary {
+      list-style: none;
+      cursor: pointer;
+      padding: 12px 0;
+      font-family: var(--mono);
+      font-size: 12.5px;
+      color: var(--ink);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      user-select: none;
+    }
+    details.swiss-details > summary::-webkit-details-marker { display: none; }
+    details.swiss-details > summary::after {
+      content: "+";
+      font-size: 16px;
+      color: var(--muted);
+      font-weight: 400;
+    }
+    details.swiss-details[open] > summary::after { content: "−"; color: var(--accent); }
+    details.swiss-details[open] > summary { color: var(--accent); }
+    .details-body {
+      padding: 4px 0 18px;
+    }
+
+    /* Swiss Tables */
+    .tbl-wrap { overflow-x: auto; }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13px;
+    }
+    th {
+      font-family: var(--mono);
+      font-size: 11.5px;
+      font-weight: 600;
+      color: var(--muted);
+      text-align: left;
+      padding: 9px 10px 9px 0;
+      border-bottom: 1.5px solid var(--line-strong);
+      white-space: nowrap;
+    }
+    td {
+      padding: 10px 10px 10px 0;
+      border-bottom: 1px solid var(--line);
+      color: var(--ink-2);
+      vertical-align: top;
+    }
+    .r { text-align: right; }
+    tr.em td { color: var(--ink); font-weight: 600; background: var(--accent-soft); padding-left: 6px; }
+    tr.em td:first-child { color: var(--accent); }
+
+    /* Section 03: Action Rows */
+    .action-list {
+      border-top: 1px solid var(--line);
+      margin-bottom: 18px;
+    }
+    .action-item {
+      display: grid;
+      grid-template-columns: 72px 1.2fr 1fr;
+      gap: 24px;
+      padding: 20px 0;
+      border-bottom: 1px solid var(--line);
+      align-items: baseline;
+    }
+    .prio {
+      font-family: var(--mono);
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      color: var(--accent);
+    }
+    .prio.p1 { color: var(--ink); }
+    .act-title { font-size: 15px; font-weight: 700; color: var(--ink); margin-bottom: 4px; }
+    .act-desc { font-size: 13.5px; color: var(--ink-2); }
+    .act-impact { font-size: 13.5px; color: var(--ink-2); }
+    .act-impact strong { color: var(--ink); font-weight: 600; }
+
+    .ab-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 20px 32px;
+      padding-top: 8px;
+      font-size: 13.5px;
+      color: var(--ink-2);
+    }
+    .ab-grid h4 {
+      font-family: var(--mono);
+      font-size: 11.5px;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--ink);
+      margin-bottom: 6px;
+    }
+    .ab-guard {
+      border-left: 2px solid var(--accent);
+      padding-left: 14px;
+    }
+    .ab-guard h4 { color: var(--accent); }
+
+    /* Section 04: Pure Text Index List */
+    .index-list { border-top: 1px solid var(--line); }
+    .index-item {
+      display: grid;
+      grid-template-columns: 48px 1fr 24px;
+      gap: 16px;
+      align-items: baseline;
+      padding: 15px 0;
+      border-bottom: 1px solid var(--line);
+      text-decoration: none;
+      color: inherit;
+      transition: padding-left 0.15s;
+    }
+    .index-item:hover { padding-left: 6px; }
+    .index-item:hover .idx-name { color: var(--accent); }
+    .idx-code { font-family: var(--mono); font-size: 12px; color: var(--muted); }
+    .idx-name { font-size: 14.5px; font-weight: 600; color: var(--ink); transition: color 0.15s; }
+    .idx-arr { font-family: var(--mono); font-size: 14px; color: var(--muted); text-align: right; }
+
+    footer {
+      margin-top: 72px;
+      padding-top: 20px;
+      border-top: 1px solid var(--line);
+      display: flex;
+      justify-content: space-between;
+      font-family: var(--mono);
+      font-size: 11.5px;
+      color: var(--muted);
+      flex-wrap: wrap;
+      gap: 12px;
+    }
+
+    /* Slide-out Review Drawer */
+    .drawer-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(17, 17, 17, 0.36);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.22s ease;
+      z-index: 60;
+    }
+    .drawer-backdrop.open { opacity: 1; pointer-events: auto; }
+    .drawer {
+      position: fixed;
+      top: 0;
+      right: 0;
+      width: min(520px, 94vw);
+      height: 100vh;
+      background: var(--surface);
+      border-left: 1px solid var(--line-strong);
+      transform: translateX(100%);
+      transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1);
+      z-index: 70;
+      display: flex;
+      flex-direction: column;
+    }
+    .drawer.open { transform: translateX(0); }
+    .drawer-head {
+      padding: 20px 24px 16px;
+      border-bottom: 1px solid var(--line);
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 12px;
+    }
+    .drawer-title { font-family: var(--serif); font-size: 18px; font-weight: 700; }
+    .drawer-sub { font-family: var(--mono); font-size: 11.5px; color: var(--muted); margin-top: 3px; }
+    .close-btn {
+      background: none;
+      border: 1px solid var(--line);
+      font-family: var(--mono);
+      font-size: 12px;
+      padding: 4px 10px;
+      cursor: pointer;
+      color: var(--ink);
+    }
+    .close-btn:hover { border-color: var(--ink); }
+    .drawer-tabs {
+      padding: 10px 24px;
+      border-bottom: 1px solid var(--line);
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      background: var(--bg);
+    }
+    .dtab {
+      font-size: 12px;
+      padding: 3px 9px;
+      border: 1px solid var(--line);
+      background: #fff;
+      color: var(--ink-2);
+      cursor: pointer;
+      border-radius: 2px;
+      transition: all 0.12s;
+    }
+    .dtab.active { background: var(--ink); color: #fff; border-color: var(--ink); }
+    .drawer-body {
+      flex: 1;
+      overflow-y: auto;
+      padding: 8px 24px 32px;
+    }
+    .quote-row {
+      padding: 16px 0;
+      border-bottom: 1px solid var(--line);
+    }
+    .q-meta {
+      font-family: var(--mono);
+      font-size: 11px;
+      color: var(--muted);
+      display: flex;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 6px;
+      flex-wrap: wrap;
+    }
+    .q-tag { color: var(--accent); font-weight: 600; }
+    .q-sum { font-size: 14px; font-weight: 700; color: var(--ink); margin-bottom: 4px; }
+    .q-zh { font-size: 13.5px; color: var(--ink-2); margin-bottom: 4px; }
+    .q-pt { font-size: 12px; color: var(--muted); font-style: italic; }
+
+    /* Lightbox */
+    .lightbox {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(17, 17, 17, 0.9);
+      z-index: 90;
+      padding: 24px;
+      align-items: center;
+      justify-content: center;
+      cursor: zoom-out;
+    }
+    .lightbox.open { display: flex; }
+    .lightbox img { max-width: 96vw; max-height: 92vh; background: #fff; }
+
+    @keyframes fadeUp {
+      from { opacity: 0; transform: translateY(10px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    @media (max-width: 860px) {
+      .kpi-strip { grid-template-columns: repeat(2, 1fr); }
+      .kpi-cell { border-right: none; border-bottom: 1px solid var(--line); padding: 0 0 16px; }
+      .finding-row, .action-item, .dual-grid, .ab-grid { grid-template-columns: 1fr; gap: 12px; }
+      .ai-row { grid-template-columns: 1fr; gap: 6px; }
+      .ai-val { text-align: left; }
+      .index-item { grid-template-columns: 40px 1fr 20px; }
+      .nav { display: none; }
+    }
+
+    /* Editorial Print Layout — Clean 2-Page PDF for HR / Hiring Managers */
+    @media print {
+      @page { size: A4 portrait; margin: 12mm; }
+      body { background: #fff; font-size: 9.5pt; line-height: 1.5; }
+      .topbar, .dash-controls, .drawer, .drawer-backdrop, .lightbox, .no-print { display: none !important; }
+      .wrap { max-width: 100%; padding: 0; }
+      .hero { padding-bottom: 16px; }
+      .hero h1 { font-size: 19pt; margin-bottom: 8px; }
+      .hero-lead { font-size: 10pt; margin-bottom: 16px; }
+      .kpi-strip { padding-top: 12px; gap: 12px; }
+      .kpi-v { font-size: 17pt; }
+      .section { padding-top: 20px; }
+      .sec-bar { margin-bottom: 12px; padding-bottom: 6px; }
+      .sec-h2 { font-size: 13.5pt; }
+      #singleStage { display: none !important; }
+      #dualStage { display: grid !important; grid-template-columns: 1fr 1fr; gap: 8px; }
+      .stage-frame { padding: 4px; }
+      .finding-row { grid-template-columns: 150px 1fr; gap: 16px; padding: 14px 0; page-break-inside: avoid; }
+      .f-big { font-size: 20pt; }
+      .ai-row { padding: 5px 0; grid-template-columns: 165px 1fr 140px; }
+      .action-item { padding: 10px 0; gap: 12px; }
+      details.swiss-details { display: block; }
+      details.swiss-details > summary::after { display: none; }
+      .print-break { page-break-before: always; }
+      .ai-fill, tr.em td { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar no-print">
+    <div class="topbar-inner">
+      <div class="brand">CASE STUDY 01 <span>/ OLIST EXPERIENCE GOVERNANCE</span></div>
+      <nav class="nav">
+        <a href="#s1"><span class="nav-num">01</span>看板</a>
+        <a href="#s2"><span class="nav-num">02</span>核心发现</a>
+        <a href="#s3"><span class="nav-num">03</span>行动与 ROI</a>
+        <a href="#s4"><span class="nav-num">04</span>工程留痕</a>
+      </nav>
+      <button class="print-btn" onclick="exportPdf()">EXPORT PDF</button>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <!-- Hero -->
+    <header class="hero">
+      <div class="meta-strip">
+        <span>2017.01 — 2018.08</span>
+        <span>99,092 ORDERS</span>
+        <span>SQL SERVER / DEEPSEEK AI / TABLEAU</span>
+        <span class="dot">50-SAMPLE QA 96.0%</span>
+      </div>
+      <h1>电商平台体验分滑坡与 1-2 星差评专项治理</h1>
+      <p class="hero-lead">
+        围绕 Olist 平台在 2018 Q1 爆发的体验分断崖滑坡，建立订单粒度无膨胀数仓并对全量 <strong>10,841 条葡语文字差评</strong>做结构化 AI 分类。研究证实：急性滑坡 94%+ 源自物流超期，但常态最大出血口实为<strong>商家与商品质量侧（占 48.04% 受损 GMV，已反超物流）</strong>；聚焦 16.6% 的 P0 高价值可挽回客群，定向召回净毛利 ROI 可达 <strong>1.86–2.12</strong>。
+      </p>
+      <div class="kpi-strip" id="kpiStrip"></div>
+    </header>
+
+    <!-- 01. Tableau Dashboards -->
+    <section class="section" id="s1">
+      <div class="sec-bar">
+        <div class="sec-label">
+          <span class="sec-idx">01</span>
+          <h2 class="sec-h2">双页商业交互看板</h2>
+        </div>
+        <span class="sec-note">SQL ↔ TABLEAU 0.00 DIFF RECONCILED</span>
+      </div>
+
+      <div class="dash-controls no-print">
+        <div class="tab-line">
+          <button class="tab-item active" data-mode="p1" onclick="setStage('p1')">Page 01 — 异动监控与大盘总览</button>
+          <button class="tab-item" data-mode="p2" onclick="setStage('p2')">Page 02 — AI 差评归因与客群分层</button>
+          <button class="tab-item" data-mode="dual" onclick="setStage('dual')">双页对照</button>
+        </div>
+        <a id="liveLink" class="ext-link" href="#" target="_blank" rel="noopener">在 Tableau Public 打开实时交互版 ↗</a>
+      </div>
+
+      <div id="singleStage">
+        <div class="stage-frame" onclick="openLightbox(document.getElementById('stageImg').src)">
+          <img id="stageImg" src="docs/page1_overview.png" alt="Tableau 看板预览" />
+        </div>
+        <div class="stage-foot">
+          <span id="stageCap">Page 01 交互：点选底层任意高危州（如 RJ 里约），顶层 4 项 KPI 与月度双轴趋势、延迟阶梯全页同步下钻。</span>
+          <span class="mono no-print">CLICK IMAGE TO ZOOM</span>
+        </div>
+      </div>
+
+      <div id="dualStage" class="dual-grid" style="display:none;">
+        <div>
+          <div class="stage-frame" onclick="openLightbox('docs/page1_overview.png')">
+            <img src="docs/page1_overview.png" alt="Page 01" />
+          </div>
+          <div class="stage-foot"><span>Page 01 — 2018-03 滑坡谷底、4 天生死线与 RJ 里约重灾区</span></div>
+        </div>
+        <div>
+          <div class="stage-frame" onclick="openLightbox('docs/page2_ai_attribution.png')">
+            <img src="docs/page2_ai_attribution.png" alt="Page 02" />
+          </div>
+          <div class="stage-foot"><span>Page 02 — 10,841 条全量 AI 痛点、21 品类矩阵与 P0 分层表</span></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 02. Three Core Findings -->
+    <section class="section print-break" id="s2">
+      <div class="sec-bar">
+        <div class="sec-label">
+          <span class="sec-idx">02</span>
+          <h2 class="sec-h2">核心诊断与 AI 全量差评透视</h2>
+        </div>
+        <span class="sec-note">3 EVIDENCE-BACKED FINDINGS</span>
+      </div>
+
+      <!-- Finding 1 -->
+      <article class="finding-row">
+        <div class="f-aside">
+          <span class="f-tag">Finding 01 / 异动归因</span>
+          <div class="f-big is-alert">94.2%</div>
+          <div class="f-big-sub">2018-03 滑坡增量由物流延迟单因素贡献；延迟 4 天为口碑雪崩红线</div>
+        </div>
+        <div class="f-main">
+          <h3>急性滑坡铁证与 2018-08 延迟烈度反转</h3>
+          <p>
+            同分母三拆解表明，2018-03 差评率飙升至历史峰值 <strong>22.80%</strong>（均分 3.75），延迟单贡献暴涨至 12.28pp，占滑坡总增量的 <strong>94.2%–97.7%</strong>，而准时单差评贡献全年稳定在 7.6%–9.5%。延迟 1–3 天差评率为 32.14%（黄金挽回窗），跨过 <strong>4 天即翻倍雪崩至 67.62%</strong>。
+          </p>
+          <p>
+            交叉验证：2018-08 延迟率再次抬头至 6.19%，均分却稳居 <strong>4.26</strong>（差评 10.93%），拆解发现该月延迟单均超期压降至历史最低 <strong>4.42 天</strong>（3 月高达 10.02 天），反向印证死守 4 天红线的决定性作用。
+          </p>
+          <details class="swiss-details">
+            <summary>展开查看履约延迟 6 档口碑悬崖明细数据</summary>
+            <div class="details-body tbl-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>履约延迟分桶</th>
+                    <th class="r">订单数</th>
+                    <th class="r">平均体验分</th>
+                    <th class="r">1-2 星差评率</th>
+                    <th class="r">受差评波及 GMV (BRL)</th>
+                  </tr>
+                </thead>
+                <tbody id="delayTableBody" class="mono"></tbody>
+              </table>
+            </div>
+          </details>
+        </div>
+      </article>
+
+      <!-- Finding 2 (AI Core Highlight + Slide-out Drawer) -->
+      <article class="finding-row">
+        <div class="f-aside">
+          <span class="f-tag">Finding 02 / AI 文本挖掘</span>
+          <div class="f-big is-alert">48.04%</div>
+          <div class="f-big-sub">商家/商品质量侧受损 GMV 占比，反超物流履约侧（41.51%）；50 条盲抽准确率 96.0%</div>
+        </div>
+        <div class="f-main">
+          <h3>准时单暗藏 59.85% 受损 GMV，全量 10,841 条 AI 差评定位双线出血口</h3>
+          <p>
+            仅凭结构化物流字段无法解释准时送达单中暗藏的 <strong>133.84 万 BRL</strong> 受损 GMV。通过 DeepSeek API 对全量 10,841 条葡语文字差评做 MECE 7 类打标（覆盖率 99.99%，先 20 条试跑排掉结构化字段特征泄露，再 50 条人工盲抽验证前 6 大主标签 100% 精准），证实<strong>发错货/少发漏发（30.54%，95% 在准时单内）</strong>已直逼未收货成为常态最大痛点，并额外揪出 <strong>762 笔系统标示准时签收却未收到货</strong>的虚假妥投漏洞。
+          </p>
+
+          <div class="ai-bars" id="aiBars"></div>
+
+          <div class="drawer-trigger-bar">
+            <span class="mono">点击上方任意痛点行，按类别查阅脱敏巴西买家原声</span>
+            <button class="text-btn no-print" onclick="openDrawer('ALL')">查阅 35 条中葡双语原声抽样 →</button>
+          </div>
+        </div>
+      </article>
+
+      <!-- Finding 3 -->
+      <article class="finding-row">
+        <div class="f-aside">
+          <span class="f-tag">Finding 03 / 靶向与复购</span>
+          <div class="f-big">-20.4%</div>
+          <div class="f-big-sub">剔除 7 天内连单假复购后，首单差评导致真实跨周期复购率相对流失</div>
+        </div>
+        <div class="f-main">
+          <h3>高度集中的重灾区与“假复购”拆穿</h3>
+          <p>
+            问题并非全盘均匀扩散：<strong>RJ 里约</strong> 1 州独占 <strong>18.02%</strong> 受损 GMV（对比跨州率同样 86% 却仅 4% 延迟的 MG/PR，锁定里约干线末端黑洞）；<strong>office_furniture</strong> 准时单内部差评高达 <strong>18.21%</strong>（AI 下钻 60.9% 为少件与破损）；全平台 3,060 家卖家中，<strong>前 5%（153 家）制造了 56.37% 差评</strong>。
+          </p>
+          <p>
+            裸复购率看似持平（3.06% vs 3.11%），用 <code>LEAD()</code> 剥离“首单未收货 7 天内连单”后，<strong>≥7 天真实复购率由 2.06% 跌至 1.64%（-20.4%）</strong>，且踩雷客群首单客单价达 <strong>162.47 BRL</strong>（高于好评客群 +20.7%），召回商业杠杆显著。
+          </p>
+        </div>
+      </article>
+    </section>
+
+    <!-- 03. Actions, Sizing & AB -->
+    <section class="section" id="s3">
+      <div class="sec-bar">
+        <div class="sec-label">
+          <span class="sec-idx">03</span>
+          <h2 class="sec-h2">分层召回、保守收益测算与灰度 AB</h2>
+        </div>
+        <span class="sec-note">OBJECTIVE P75 = 170 BRL · CANNIBALIZATION ADJUSTED</span>
+      </div>
+
+      <div class="action-list">
+        <div class="action-item">
+          <div class="prio">P0 / 召回</div>
+          <div>
+            <div class="act-title">高价值 P0 客群定向道歉券与极速赔付</div>
+            <div class="act-desc">锁定单笔 ≥170 BRL 且痛点为物流/错漏的 2,374 位金主（客单 420.3），核实履约异常后主动发满 200 减 20 券；P2 走低成本自动化短信，P3 仅监控不撒券。</div>
+          </div>
+          <div class="act-impact">
+            真实复购 1.64% → 4%–5%（纯增 56–80 单），增 GMV <strong>2.35–3.36 万 BRL</strong>；扣除 39 位自然复购虹吸成本后，净 GMV ROI <strong>12.4–14.1:1</strong>，15% 佣金净毛利 ROI <strong>1.86–2.12</strong>。
+          </div>
+        </div>
+
+        <div class="action-item">
+          <div class="prio">P0 / 履约</div>
+          <div>
+            <div class="act-title">死守 4 天红线、里约专线干预与问卷延迟触发</div>
+            <div class="act-desc">RJ 与东北 4 州引入备选干线；超期第 3 天自动安抚；将问卷发出时机推迟至妥投后 48h，并清查 762 笔准时虚假签收末端网点。</div>
+          </div>
+          <div class="act-impact">
+            4 天+ 重度延迟单（54.13 万受损 GMV）差评率保守压降 15–20pp → 减少 <strong>800–1,200 笔差评</strong>，直接守护 <strong>10–15 万 BRL</strong> 体验受损 GMV。
+          </div>
+        </div>
+
+        <div class="action-item">
+          <div class="prio p1">P1 / 品控</div>
+          <div>
+            <div class="act-title">前 5%（153 家）坏卖家红黑榜与多件扫码复核</div>
+            <div class="act-desc">头部 153 家设差评 >18% 搜推降权与保证金考核；对床品与办公家具强制推行多件订单打包扫码复核及大件防摔规范。</div>
+          </div>
+          <div class="act-impact">
+            商家错漏发（53.43 万受损 GMV）保守压降 30% → 减少约 <strong>800 笔差评</strong>，预计守护 <strong>~16 万 BRL</strong> 受损 GMV。
+          </div>
+        </div>
+      </div>
+
+      <details class="swiss-details" id="tierDetails">
+        <summary>展开受损客群 4 象限优先级规模表（客观阈值 P75 = 170 BRL）</summary>
+        <div class="details-body tbl-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>受损客群分层与动作口径</th>
+                <th class="r">差评单数</th>
+                <th class="r">单量占比</th>
+                <th class="r">独立客户数</th>
+                <th class="r">受波及 GMV</th>
+                <th class="r">GMV 占比</th>
+                <th class="r">单均客单</th>
+              </tr>
+            </thead>
+            <tbody id="tierBody" class="mono"></tbody>
+          </table>
+        </div>
+      </details>
+
+      <details class="swiss-details" id="abDetails">
+        <summary>展开上线前最小化灰度 AB 实验设计与防刷差评护栏</summary>
+        <div class="details-body ab-grid">
+          <div>
+            <h4>01 / 分流单位与随机机制</h4>
+            <p>按真实自然人 <code>customer_unique_id</code> 50/50 分流（按州 × 首单客单分层随机），严禁按 <code>order_id</code> 分流防止同人跨组串扰污染。</p>
+          </div>
+          <div>
+            <h4>02 / 实验干预对照</h4>
+            <p>对照组（A）走常规被动客服；实验组（B）对系统核实超期 ≥4 天或漏发的 P0 用户主动触发「极速赔付 + 满 200 减 20 道歉券」。</p>
+          </div>
+          <div>
+            <h4>03 / 核心与过程指标</h4>
+            <p>北极星指标：60 天真实跨周期复购率（剔除 7 天连单）、人均复购 GMV；过程指标：短信打开率 → 领券率 → 券核销率。</p>
+          </div>
+          <div class="ab-guard">
+            <h4>04 / 护栏指标（Guardrail）</h4>
+            <p>① 净毛利 ROI ≥ 1.0；② <strong>防恶意刷 1 星骗券</strong>：发券严格绑定“系统客观延迟 / 核实错漏发”，绝不无条件给 1 星撒券；③ 核销单二次差评与退货率不恶化。</p>
+          </div>
+        </div>
+      </details>
+    </section>
+
+    <!-- 04. Pure Text Engineering Index -->
+    <section class="section no-print" id="s4">
+      <div class="sec-bar">
+        <div class="sec-label">
+          <span class="sec-idx">04</span>
+          <h2 class="sec-h2">工程源码与 0 误差留痕</h2>
+        </div>
+        <span class="sec-note">REPRODUCIBLE ARTIFACTS</span>
+      </div>
+
+      <div class="index-list">
+        <a class="index-item" href="sql/01_data_audit_and_cleaning.sql">
+          <span class="idx-code">01</span>
+          <span class="idx-name">SQL 防膨胀主宽表建模</span>
+          <span class="idx-arr">↗</span>
+        </a>
+        <a class="index-item" href="sql/02_experience_attribution_and_rfm.sql">
+          <span class="idx-code">02</span>
+          <span class="idx-name">五段核心业务归因 SQL</span>
+          <span class="idx-arr">↗</span>
+        </a>
+        <a class="index-item" href="docs/01b_ai_qa_audit_report.md">
+          <span class="idx-code">03</span>
+          <span class="idx-name">AI 全量打标与 50 条盲抽质检</span>
+          <span class="idx-arr">↗</span>
+        </a>
+        <a class="index-item" href="docs/02_executive_diagnosis_report.md">
+          <span class="idx-code">04</span>
+          <span class="idx-name">完整商业诊断复盘报告</span>
+          <span class="idx-arr">↗</span>
+        </a>
+      </div>
+    </section>
+
+    <footer>
+      <span>OLIST EXPERIENCE GOVERNANCE · PORTFOLIO 01</span>
+      <span>SINGLE SOURCE OF TRUTH · 2026.12</span>
+    </footer>
+  </main>
+
+  <!-- Slide-out Review Drawer -->
+  <div class="drawer-backdrop" id="drawerBackdrop" onclick="closeDrawer()"></div>
+  <aside class="drawer" id="drawer" aria-hidden="true">
+    <div class="drawer-head">
+      <div>
+        <div class="drawer-title">真实巴西买家差评抽样（中葡双语）</div>
+        <div class="drawer-sub" id="drawerSub">共 35 条脱敏案例 · 源自 10,841 条全量 AI 结构化库（50 条盲抽 96.0%）</div>
+      </div>
+      <button class="close-btn" onclick="closeDrawer()">ESC</button>
+    </div>
+    <div class="drawer-tabs" id="drawerTabs"></div>
+    <div class="drawer-body" id="drawerBody"></div>
+  </aside>
+
+  <!-- Lightbox -->
+  <div class="lightbox" id="lightbox" onclick="closeLightbox()">
+    <img id="lightboxImg" src="" alt="全屏预览" />
+  </div>
+
+  <script src="docs/showcase_data.js"></script>
+  <script>
+    const D = window.SHOWCASE_DATA;
+    const fmtInt = (n) => Math.round(n).toLocaleString("en-US");
+    const fmtWan = (n) => (n / 10000).toFixed(2) + " 万";
+
+    // 1. Bind Tableau URLs
+    const liveLink = document.getElementById("liveLink");
+    if (D.meta.tableau_url) {
+      liveLink.href = D.meta.tableau_url;
+    } else {
+      liveLink.style.display = "none";
+    }
+
+    // 2. Render Frameless KPI Strip
+    const k = D.kpis;
+    const kpis = [
+      {
+        label: "有效评价订单数",
+        value: fmtInt(k.reviewed_orders),
+        desc: `全盘均分 ${k.avg_score} / 5.0 · 覆盖 99.23%`,
+        alert: false,
+      },
+      {
+        label: "1-2 星差评率",
+        value: `${k.bad_rate_pct}%`,
+        desc: `${fmtInt(k.bad_orders)} 单 · 波及 ${fmtWan(k.bad_gmv)} BRL`,
+        alert: true,
+      },
+      {
+        label: "商家/商品侧受损占比",
+        value: `${k.ai_merchant_gmv_share}%`,
+        desc: `反超物流侧 ${k.ai_logistics_gmv_share}% · 质检 ${k.qa_accuracy_pct}%`,
+        alert: true,
+      },
+      {
+        label: "P0 高价值可挽回池",
+        value: fmtWan(k.p0_gmv),
+        desc: `${fmtInt(k.p0_users)} 人（16.6% 单）占 ${k.p0_gmv_share}% 受损 GMV`,
+        alert: false,
+      },
+    ];
+    document.getElementById("kpiStrip").innerHTML = kpis
+      .map(
+        (x) => `
+      <div class="kpi-cell">
+        <div class="kpi-k">${x.label}</div>
+        <div class="kpi-v ${x.alert ? "is-alert" : ""}">${x.value}</div>
+        <div class="kpi-d">${x.desc}</div>
+      </div>`
+      )
+      .join("");
+
+    // 3. Stage Switcher
+    function setStage(mode) {
+      document.querySelectorAll(".tab-item").forEach((b) => {
+        b.classList.toggle("active", b.dataset.mode === mode);
+      });
+      const single = document.getElementById("singleStage");
+      const dual = document.getElementById("dualStage");
+      const img = document.getElementById("stageImg");
+      const cap = document.getElementById("stageCap");
+      if (mode === "dual") {
+        single.style.display = "none";
+        dual.style.display = "grid";
+      } else {
+        single.style.display = "block";
+        dual.style.display = "none";
+        if (mode === "p1") {
+          img.src = "docs/page1_overview.png";
+          if (D.meta.tableau_url) liveLink.href = D.meta.tableau_url;
+          cap.textContent =
+            "Page 01 交互：点选底层任意高危州（如 RJ 里约），顶层 4 项 KPI 与月度双轴趋势、延迟阶梯全页同步下钻。";
+        } else {
+          img.src = "docs/page2_ai_attribution.png";
+          if (D.meta.tableau_p2_url) liveLink.href = D.meta.tableau_p2_url;
+          cap.textContent =
+            "Page 02 交互：点选右侧高危品类（如 office_furniture），左侧 AI 痛点与底层 P0–P3 客群行动表实时同步下钻。";
+        }
+      }
+    }
+
+    // 4. Delay Buckets Disclosure Table
+    document.getElementById("delayTableBody").innerHTML = D.delay_buckets
+      .map((r) => {
+        const em = r.bucket.startsWith("3.") || r.bucket.startsWith("4.") ? "em" : "";
+        return `
+        <tr class="${em}">
+          <td style="font-family:var(--sans);">${r.bucket}</td>
+          <td class="r">${fmtInt(r.orders)}</td>
+          <td class="r">${r.avg_score.toFixed(2)}</td>
+          <td class="r">${r.bad_rate.toFixed(2)}%</td>
+          <td class="r">${fmtInt(r.bad_gmv)}</td>
+        </tr>`;
+      })
+      .join("");
+
+    // 5. Minimal 7-Row AI Bars
+    const maxGmv = Math.max(...D.ai_tags.map((t) => t.gmv));
+    document.getElementById("aiBars").innerHTML = D.ai_tags
+      .map((t) => {
+        const w = (100 * t.gmv / maxGmv).toFixed(1);
+        const cls = t.owner.includes("物流") ? "is-logistics" : t.owner.includes("其他") || t.owner.includes("售后") ? "is-other" : "";
+        return `
+        <div class="ai-row" onclick="openDrawer('${t.tag}')" title="点击查阅该类真实中葡双语差评原声">
+          <div class="ai-name">${t.label}<span class="ai-owner">${t.owner} · ${fmtInt(t.count)} 单</span></div>
+          <div class="ai-track"><div class="ai-fill ${cls}" style="width:${w}%;"></div></div>
+          <div class="ai-val"><strong>${fmtInt(t.gmv)}</strong> (${t.gmv_share}%)</div>
+        </div>`;
+      })
+      .join("");
+
+    // 6. Customer Tiers Table
+    document.getElementById("tierBody").innerHTML = D.customer_tiers
+      .map(
+        (t, idx) => `
+      <tr class="${idx === 0 ? "em" : ""}">
+        <td style="font-family:var(--sans);">${t.tier}</td>
+        <td class="r">${fmtInt(t.orders)}</td>
+        <td class="r">${t.order_share.toFixed(2)}%</td>
+        <td class="r">${fmtInt(t.users)}</td>
+        <td class="r">${fmtInt(t.gmv)}</td>
+        <td class="r">${t.gmv_share.toFixed(2)}%</td>
+        <td class="r">${t.aov.toFixed(1)}</td>
+      </tr>`
+      )
+      .join("");
+
+    // 7. Slide-out Review Drawer
+    let drawerTag = "ALL";
+    function openDrawer(tag) {
+      drawerTag = tag || "ALL";
+      renderDrawer();
+      document.getElementById("drawerBackdrop").classList.add("open");
+      document.getElementById("drawer").classList.add("open");
+      document.getElementById("drawer").setAttribute("aria-hidden", "false");
+    }
+    function closeDrawer() {
+      document.getElementById("drawerBackdrop").classList.remove("open");
+      document.getElementById("drawer").classList.remove("open");
+      document.getElementById("drawer").setAttribute("aria-hidden", "true");
+    }
+    function renderDrawer() {
+      const tabs = [{ tag: "ALL", label: "全部 (35)" }].concat(
+        D.ai_tags.map((t) => ({ tag: t.tag, label: t.label.split("/")[0] }))
+      );
+      document.getElementById("drawerTabs").innerHTML = tabs
+        .map(
+          (x) =>
+            `<button class="dtab ${drawerTag === x.tag ? "active" : ""}" onclick="switchDrawerTag('${x.tag}')">${x.label}</button>`
+        )
+        .join("");
+      const list =
+        drawerTag === "ALL"
+          ? D.sample_reviews
+          : D.sample_reviews.filter((r) => r.tag === drawerTag);
+      document.getElementById("drawerSub").textContent =
+        `当前显示 ${list.length} 条脱敏双语原声 · 源自 10,841 条全量 AI 分类库（50 条盲抽 96.0%）`;
+      document.getElementById("drawerBody").innerHTML = list
+        .map(
+          (r) => `
+        <div class="quote-row">
+          <div class="q-meta">
+            <span class="q-tag">${r.tag_cn} · ${r.score}★</span>
+            <span>${r.month} · ${r.state} · ${r.category} · ${r.gmv.toFixed(0)} BRL</span>
+          </div>
+          <div class="q-sum">${r.summary}</div>
+          <div class="q-zh">“${r.zh}”</div>
+          <div class="q-pt">[#${r.order_short} · ${r.delay_bucket}] ${r.pt}</div>
+        </div>`
+        )
+        .join("");
+    }
+    function switchDrawerTag(t) {
+      drawerTag = t;
+      renderDrawer();
+    }
+
+    // 8. Lightbox & Print helper
+    function openLightbox(src) {
+      document.getElementById("lightboxImg").src = src;
+      document.getElementById("lightbox").classList.add("open");
+    }
+    function closeLightbox() {
+      document.getElementById("lightbox").classList.remove("open");
+    }
+    function exportPdf() {
+      // 打印前自动展开客群表与 AB 实验，打印完恢复折叠
+      const t = document.getElementById("tierDetails");
+      const a = document.getElementById("abDetails");
+      const tPrev = t.open, aPrev = a.open;
+      t.open = true;
+      a.open = true;
+      window.print();
+      setTimeout(() => { t.open = tPrev; a.open = aPrev; }, 500);
+    }
+    document.addEventListener("keydown", (e) => {
+      if (e.key === "Escape") { closeDrawer(); closeLightbox(); }
+    });
+  </script>
+</body>
+</html>

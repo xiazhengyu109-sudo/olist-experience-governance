@@ -1,0 +1,23 @@
+# 严禁提交任何 API 密钥或本地环境变量
+.env
+*.key
+secrets/
+
+# 原始大体积数据与中间全量缓存（保留精简质检证据 ai_50_sample_audit.csv & ai_20_test_preview.csv）
+data/raw/*.csv
+data/raw/*.zip
+data/clean/*.csv
+data/qa/bad_reviews_input.csv
+data/qa/ai_tags_full_results.csv
+*.jsonl
+*.err
+# 避免把中文重名备份图与个人本地 JD 文件误推到公开作品仓库
+docs/P1_*.png
+docs/P2_*.png
+docs/boss_zhipin_jobs_cleaned.md
+docs/00_execution_plan.md
+00_jd_scan_and_topic.md
+__pycache__/
+*.pyc
+.DS_Store
+Thumbs.db

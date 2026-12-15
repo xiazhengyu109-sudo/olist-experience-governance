@@ -11,11 +11,12 @@ data/qa/bad_reviews_input.csv
 data/qa/ai_tags_full_results.csv
 *.jsonl
 *.err
-# 避免把中文重名备份图与个人本地 JD 文件误推到公开作品仓库
+# 避免把中文重名备份图、个人本地 JD 文件与私密面试问答底稿误推到公开作品仓库
 docs/P1_*.png
 docs/P2_*.png
 docs/boss_zhipin_jobs_cleaned.md
 docs/00_execution_plan.md
+docs/03_interview_qa_10_questions.md
 00_jd_scan_and_topic.md
 __pycache__/
 *.pyc
